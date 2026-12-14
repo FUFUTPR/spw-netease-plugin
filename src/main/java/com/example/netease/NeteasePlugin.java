@@ -344,6 +344,7 @@ public final class NeteasePlugin extends SpwPlugin {
 
     @Override
     public void start() {
+        CompatLogin.start();
         try {
             String id = DEFAULT_ID;
             String pluginVersion = "unknown";
@@ -1180,6 +1181,7 @@ public final class NeteasePlugin extends SpwPlugin {
 
     @Override
     public void stop() {
+        CompatLogin.stop();
         try {
             com.example.netease.svc.PluginUpdateInstaller.onPluginStop();
             com.example.netease.svc.PluginUpdater.stopGlobal();
@@ -1267,7 +1269,7 @@ public final class NeteasePlugin extends SpwPlugin {
     public static void showLoginDialog() {
         guard(() -> {
             if (!HostUiBridge.openNativePage("login")) {
-                nativePageUnavailable("扫码登录");
+                CompatLogin.show();
             }
         });
     }
@@ -1284,7 +1286,7 @@ public final class NeteasePlugin extends SpwPlugin {
     public static void openLoginDialog() {
         guard(() -> {
             if (!HostUiBridge.openNativePage("login")) {
-                nativePageUnavailable("登录");
+                CompatLogin.show();
             }
         });
     }
@@ -1298,9 +1300,9 @@ public final class NeteasePlugin extends SpwPlugin {
             //（凭据已经销毁，它再留着没有任何用）
             com.example.netease.svc.SmsLogin.clearAccountRow();
             if (had) {
-                Notifier.success("已退出登录，本地凭据已清除");
+                CompatLogin.info("网易云音乐", "已退出登录，本地凭据已清除");
             } else {
-                Notifier.warn("当前未登录（本地凭据也已清空）");
+                CompatLogin.info("网易云音乐", "当前未登录（本地凭据也已清空）");
             }
         });
     }
@@ -1337,7 +1339,7 @@ public final class NeteasePlugin extends SpwPlugin {
     public static void currentAccount() {
         guard(() -> {
             if (!HostUiBridge.openNativePage("account")) {
-                nativePageUnavailable("当前账号");
+                CompatLogin.info("当前账号", AccountService.statusLine());
             }
             // 顺手把盘上的登录态落点对齐一次（0.11.32 起它是 freshCurrentAccount 的真源，
             // H9.14 幂等探针也在盯着它），不写配置页。
@@ -1444,13 +1446,7 @@ public final class NeteasePlugin extends SpwPlugin {
 
     /** Explicit user action, available with developer mode disabled too. */
     public static void checkForUpdates() {
-        guard(() -> HostBridgeWorker.get().submit(() -> {
-            if(!HostUiBridge.checkForUpdates()) {
-                try{com.xuncorp.spw.workshop.api.WorkshopApi.ui().toast("暂时无法检查更新，请确认插件已启动后重试",
-                    com.xuncorp.spw.workshop.api.WorkshopApi.Ui.ToastType.Warning);}
-                catch(Throwable error){PluginLog.w("updates","手动检查更新入口不可用："+error);}
-            }
-        }));
+        guard(CompatLogin::updates);
     }
 
     /** 把多行摘要压成一行（toast 与日志都只放得下一行）。 */
@@ -1590,7 +1586,7 @@ public final class NeteasePlugin extends SpwPlugin {
                 return;
             }
             VoxzenBridge.diagnose();
-            Notifier.success("在线模式自检已开始，结果见日志（tag: bridge）");
+            CompatLogin.info("在线模式自检", "已开始检查播放接口。结果见 bridge 日志。\n"+DataPaths.logs());
         });
     }
 
